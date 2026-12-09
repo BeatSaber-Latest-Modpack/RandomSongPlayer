@@ -12,7 +12,7 @@ namespace RandomSongPlayer
 {
     internal static class MapSelector
     {
-        private static BeatmapCharacteristicSO selectThisCharacteristic = null;
+        private static BeatmapCharacteristic? selectThisCharacteristic = null;
         private static BeatmapDifficulty selectThisDifficulty = BeatmapDifficulty.Easy;
         private static BeatmapLevel beatmapCheck = null;
 
@@ -80,7 +80,7 @@ namespace RandomSongPlayer
 
             (selectThisCharacteristic, selectThisDifficulty) = SearchDiffInInstalledMap(installedMap, charDiff);
             levelDetails.didChangeContentEvent -= SelectCharacteristicAndDifficulty;
-            if (selectThisCharacteristic is null)
+            if (selectThisCharacteristic == null)
             {
                 beatmapCheck = null;
             }
@@ -103,13 +103,23 @@ namespace RandomSongPlayer
                 levelFlowCoordinator.DismissViewController(practivePreview, ViewController.AnimationDirection.Horizontal, null, true);
         }
 
-        private static (BeatmapCharacteristicSO, BeatmapDifficulty) SearchDiffInInstalledMap(BeatmapLevel installedMap, string charDiff)
+        private static string CharacteristicName(BeatmapCharacteristic c)
         {
-            foreach (var characteristic in installedMap.GetCharacteristics())
+            switch (c)
             {
-                foreach (var difficulty in installedMap.GetDifficulties(characteristic))
+                case BeatmapCharacteristic.Degree90: return "90degree";
+                case BeatmapCharacteristic.Degree360: return "360degree";
+                default: return c.ToString().ToLower();
+            }
+        }
+
+        private static (BeatmapCharacteristic?, BeatmapDifficulty) SearchDiffInInstalledMap(BeatmapLevel installedMap, string charDiff)
+        {
+            foreach (var characteristic in installedMap.GetCharacteristics(GameplayType.BeatSaber))
+            {
+                foreach (var difficulty in installedMap.GetDifficulties(GameplayType.BeatSaber, characteristic))
                 {
-                    if (characteristic.serializedName.ToLower() + difficulty.ToString().ToLower() == charDiff)
+                    if (CharacteristicName(characteristic) + difficulty.ToString().ToLower() == charDiff)
                         return (characteristic, difficulty);
                 }
             }
@@ -124,15 +134,15 @@ namespace RandomSongPlayer
                 return;
             levelDetailView.didChangeContentEvent -= SelectCharacteristicAndDifficulty;
             StandardLevelDetailView standardLevelDetailView = levelDetailView._standardLevelDetailView;
-            if (selectThisCharacteristic is null)
+            if (selectThisCharacteristic == null)
                 return;
 
-            Plugin.Log.Debug(selectThisCharacteristic.serializedName);
+            Plugin.Log.Debug(selectThisCharacteristic.ToString());
             Plugin.Log.Debug(selectThisDifficulty.ToString());
 
             BeatmapCharacteristicSegmentedControlController characteristControl = standardLevelDetailView._beatmapCharacteristicSegmentedControlController;
             IconSegmentedControl iconControl = characteristControl._segmentedControl;
-            int characteristicIndex = characteristControl._currentlyAvailableBeatmapCharacteristics.IndexOf(selectThisCharacteristic);
+            int characteristicIndex = characteristControl._currentlyAvailableBeatmapCharacteristics.IndexOf(selectThisCharacteristic.Value);
             if (characteristicIndex != -1)
             {
                 iconControl.SelectCellWithNumber(characteristicIndex);
