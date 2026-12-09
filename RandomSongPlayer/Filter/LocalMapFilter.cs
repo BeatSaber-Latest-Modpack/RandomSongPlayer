@@ -57,29 +57,32 @@ namespace RandomSongPlayer.Filter
         {
             minKeyEnabled = filterSet["mapMinKey"] != null && int.TryParse(filterSet["mapMinKey"], styleHex, provider, out minKey);
             maxKeyEnabled = filterSet["mapMaxKey"] != null && int.TryParse(filterSet["mapMaxKey"], styleHex, provider, out maxKey);
-            minRatingEnabled = filterSet["mapMinRating"] != null && float.TryParse(filterSet["mapMinRating"], out minRating);
-            maxRatingEnabled = filterSet["mapMaxRating"] != null && float.TryParse(filterSet["mapMaxRating"], out maxRating);
-            minBPMEnabled = filterSet["mapMinBPM"] != null && float.TryParse(filterSet["mapMinBPM"], out minBPM);
-            maxBPMEnabled = filterSet["mapMaxBPM"] != null && float.TryParse(filterSet["mapMaxBPM"], out maxBPM);
-            minDurationEnabled = filterSet["mapMinDuration"] != null && uint.TryParse(filterSet["mapMinDuration"], out minDuration);
-            maxDurationEnabled = filterSet["mapMaxDuration"] != null && uint.TryParse(filterSet["mapMaxDuration"], out maxDuration);
-            minVotesEnabled = filterSet["mapMinVotes"] != null && uint.TryParse(filterSet["mapMinVotes"], out minVotes);
-            maxVotesEnabled = filterSet["mapMaxVotes"] != null && uint.TryParse(filterSet["mapMaxVotes"], out maxVotes);
-            minUpvotesEnabled = filterSet["mapMinUpvotes"] != null && uint.TryParse(filterSet["mapMinUpvotes"], out minUpvotes);
-            maxUpvotesEnabled = filterSet["mapMaxUpvotes"] != null && uint.TryParse(filterSet["mapMaxUpvotes"], out maxUpvotes);
-            minDownvotesEnabled = filterSet["mapMinDownvotes"] != null && uint.TryParse(filterSet["mapMinDownvotes"], out minDownvotes);
-            maxDownvotesEnabled = filterSet["mapMaxDownvotes"] != null && uint.TryParse(filterSet["mapMaxDownvotes"], out maxDownvotes);
-            minDownloadsEnabled = filterSet["mapMinDownloads"] != null && uint.TryParse(filterSet["mapMinDownloads"], out minDownloads);
-            maxDownloadsEnabled = filterSet["mapMaxDownloads"] != null && uint.TryParse(filterSet["mapMaxDownloads"], out maxDownloads);
-            minUPDEnabled = filterSet["mapMinUDP"] != null && float.TryParse(filterSet["mapMinUDP"], out minUPD);
-            maxUPDEnabled = filterSet["mapMaxUDP"] != null && float.TryParse(filterSet["mapMaxUDP"], out maxUPD);
+            minRatingEnabled = filterSet["mapMinRating"] != null && float.TryParse(filterSet["mapMinRating"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out minRating);
+            maxRatingEnabled = filterSet["mapMaxRating"] != null && float.TryParse(filterSet["mapMaxRating"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out maxRating);
+            minBPMEnabled = filterSet["mapMinBPM"] != null && float.TryParse(filterSet["mapMinBPM"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out minBPM);
+            maxBPMEnabled = filterSet["mapMaxBPM"] != null && float.TryParse(filterSet["mapMaxBPM"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out maxBPM);
+            minDurationEnabled = filterSet["mapMinDuration"] != null && uint.TryParse(filterSet["mapMinDuration"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out minDuration);
+            maxDurationEnabled = filterSet["mapMaxDuration"] != null && uint.TryParse(filterSet["mapMaxDuration"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out maxDuration);
+            minVotesEnabled = filterSet["mapMinVotes"] != null && uint.TryParse(filterSet["mapMinVotes"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out minVotes);
+            maxVotesEnabled = filterSet["mapMaxVotes"] != null && uint.TryParse(filterSet["mapMaxVotes"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out maxVotes);
+            minUpvotesEnabled = filterSet["mapMinUpvotes"] != null && uint.TryParse(filterSet["mapMinUpvotes"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out minUpvotes);
+            maxUpvotesEnabled = filterSet["mapMaxUpvotes"] != null && uint.TryParse(filterSet["mapMaxUpvotes"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out maxUpvotes);
+            minDownvotesEnabled = filterSet["mapMinDownvotes"] != null && uint.TryParse(filterSet["mapMinDownvotes"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out minDownvotes);
+            maxDownvotesEnabled = filterSet["mapMaxDownvotes"] != null && uint.TryParse(filterSet["mapMaxDownvotes"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out maxDownvotes);
+            minDownloadsEnabled = filterSet["mapMinDownloads"] != null && uint.TryParse(filterSet["mapMinDownloads"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out minDownloads);
+            maxDownloadsEnabled = filterSet["mapMaxDownloads"] != null && uint.TryParse(filterSet["mapMaxDownloads"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out maxDownloads);
+            minUPDEnabled = filterSet["mapMinUDP"] != null && float.TryParse(filterSet["mapMinUDP"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out minUPD);
+            maxUPDEnabled = filterSet["mapMaxUDP"] != null && float.TryParse(filterSet["mapMaxUDP"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out maxUPD);
         }
 
         internal bool CheckFilter(Song song)
         {
-            int key = int.Parse(song.key, styleHex);
-            if (minKeyEnabled && key < minKey) return false;
-            if (maxKeyEnabled && key > maxKey) return false;
+            if (minKeyEnabled || maxKeyEnabled)
+            {
+                if (!int.TryParse(song.key, styleHex, provider, out int key)) return false;
+                if (minKeyEnabled && key < minKey) return false;
+                if (maxKeyEnabled && key > maxKey) return false;
+            }
             if (minRatingEnabled && (song.rating == 0 ? 0.5 : song.rating) < minRating) return false;
             if (maxRatingEnabled && (song.rating == 0 ? 0.5 : song.rating) > maxRating) return false;
             if (minBPMEnabled && song.bpm < minBPM) return false;

@@ -15,42 +15,38 @@
     </vertical>
   </tab>
   <tab tags='rps-filter-settings' tab-name='Basic' child-align='TopCenter'>
-    <horizontal id='basic-settings' child-align='MiddleCenter' horizontal-fit='MinSize'>
-      <modifier-container preferred-width='50'>
-        <string-setting value='MinKey' apply-on-change='true' get-event='reload' text='Hex Key' align='Right' min-width='50' hover-hint='Map Set: Lowest required hexadecimal key.'></string-setting>
-        <string-setting value='MinRating' apply-on-change='true' get-event='reload' text='Rating' align='Right' min-width='50' hover-hint='Map Set: Lowest required rating (in %).'></string-setting>
-        <string-setting value='MinDuration' apply-on-change='true' get-event='reload' text='Duration' min-width='50' hover-hint='Map Set: Lowest required song duration (in seconds).'></string-setting>
-        <string-setting value='MinBPM' apply-on-change='true' get-event='reload' text='BPM' align='Right' min-width='50' hover-hint='Map Set: Lowest required beats per minute.'></string-setting>
-        <string-setting value='MinNJS' apply-on-change='true' get-event='reload' text='NJS' align='Right' min-width='50' hover-hint='Difficulty: Lowest required Note Jump Speed.'></string-setting>
-      </modifier-container>
-      <modifier-container preferred-width='40'>
-        <string-setting value='MaxKey' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Map Set: Highest allowed hexadecimal key.'></string-setting>
-        <string-setting value='MaxRating' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Map Set: Highest allowed rating (in %).'></string-setting>
-        <string-setting value='MaxDuration' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Map Set: Highest allowed song duration (in seconds).'></string-setting>
-        <string-setting value='MaxBPM' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Map Set: Highest allowed beats per minute.'></string-setting>
-        <string-setting value='MaxNJS' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Difficulty: Highest allowed Note Jump Speed.'></string-setting>
-        </modifier-container>
-    </horizontal>
+    <vertical id='basic-settings' pref-width='100' pref-height='46' pad-top='10' child-control-width='true' child-expand-width='true' child-control-height='true' child-expand-height='true'>
+      <scrollable-settings-container show-scrollbar='true'>
+          <slider-setting value='MinKey' min='0' max='393216' increment='4096' formatter='fmin-key' apply-on-change='true' get-event='reload' text='Min Hex Key' hover-hint='Map Set: Lowest required hexadecimal key. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxKey' min='0' max='393216' increment='4096' formatter='fmax-key' apply-on-change='true' get-event='reload' text='Max Hex Key' hover-hint='Map Set: Highest allowed hexadecimal key. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinRating' min='0' max='100' increment='1' formatter='fmin-rating' apply-on-change='true' get-event='reload' text='Min Rating' hover-hint='Map Set: Lowest required rating (in %). Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxRating' min='0' max='100' increment='1' formatter='fmax-rating' apply-on-change='true' get-event='reload' text='Max Rating' hover-hint='Map Set: Highest allowed rating (in %). Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinDuration' min='0' max='600' increment='10' formatter='fmin-duration' apply-on-change='true' get-event='reload' text='Min Duration' hover-hint='Map Set: Lowest required song duration. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxDuration' min='0' max='600' increment='10' formatter='fmax-duration' apply-on-change='true' get-event='reload' text='Max Duration' hover-hint='Map Set: Highest allowed song duration. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinBPM' min='0' max='400' increment='5' formatter='fmin-bpm' apply-on-change='true' get-event='reload' text='Min BPM' hover-hint='Map Set: Lowest required beats per minute. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxBPM' min='0' max='400' increment='5' formatter='fmax-bpm' apply-on-change='true' get-event='reload' text='Max BPM' hover-hint='Map Set: Highest allowed beats per minute. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinNJS' min='0' max='30' increment='0.5' formatter='fmin-njs' apply-on-change='true' get-event='reload' text='Min NJS' hover-hint='Difficulty: Lowest required Note Jump Speed. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxNJS' min='0' max='30' increment='0.5' formatter='fmax-njs' apply-on-change='true' get-event='reload' text='Max NJS' hover-hint='Difficulty: Highest allowed Note Jump Speed. Slide to the far end for no limit.'></slider-setting>
+      </scrollable-settings-container>
+    </vertical>
   </tab>
   <tab tags='rps-filter-settings' tab-name='Objects' child-align='TopCenter'>
-    <horizontal id='advanced-settings' child-align='MiddleCenter' horizontal-fit='MinSize'>
-      <modifier-container preferred-width='50'>
-        <string-setting value='MinNotes' apply-on-change='true' get-event='reload' text='Notes' align='Right' min-width='50' hover-hint='Difficulty: Lowest required amount of notes.'></string-setting>
-        <string-setting value='MinNPS' apply-on-change='true' get-event='reload' text='NPS' align='Right' min-width='50' hover-hint='Difficulty: Lowest required notes per second.'></string-setting>
-        <string-setting value='MinBombs' apply-on-change='true' get-event='reload' text='Bombs' align='Right' min-width='50' hover-hint='Difficulty: Lowest required amount of bombs.'></string-setting>
-        <string-setting value='MinBPS' apply-on-change='true' get-event='reload' text='BPS' align='Right' min-width='50' hover-hint='Difficulty: Lowest required bombs per second.'></string-setting>
-        <string-setting value='MinObstacles' apply-on-change='true' get-event='reload' text='Obstacles' align='Right' min-width='50' hover-hint='Difficulty: Lowest required amount of obstacles.'></string-setting>
-        <string-setting value='MinOPS' apply-on-change='true' get-event='reload' text='OPS' align='Right' min-width='50' hover-hint='Difficulty: Lowest required obstacles per second.'></string-setting>
-      </modifier-container>
-      <modifier-container preferred-width='40'>
-        <string-setting value='MaxNotes' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Difficulty: Highest allowed amount of notes.'></string-setting>
-        <string-setting value='MaxNPS' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Difficulty: Highest allowed notes per second.'></string-setting>
-        <string-setting value='MaxBombs' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Difficulty: Highest allowed amount of bombs.'></string-setting>
-        <string-setting value='MaxBPS' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Difficulty: Highest allowed bombs per second.'></string-setting>
-        <string-setting value='MaxObstacles' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Difficulty: Highest allowed amount of obstacles.'></string-setting>
-        <string-setting value='MaxOPS' apply-on-change='true' get-event='reload' text='-' align='Right' min-width='40' hover-hint='Difficulty: Highest allowed obstacles per second.'></string-setting>
-      </modifier-container>
-    </horizontal>
+    <vertical id='advanced-settings' pref-width='100' pref-height='46' pad-top='10' child-control-width='true' child-expand-width='true' child-control-height='true' child-expand-height='true'>
+      <scrollable-settings-container show-scrollbar='true'>
+          <slider-setting value='MinNotes' min='0' max='5000' increment='50' formatter='fmin-notes' apply-on-change='true' get-event='reload' text='Min Notes' hover-hint='Difficulty: Lowest required amount of notes. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxNotes' min='0' max='5000' increment='50' formatter='fmax-notes' apply-on-change='true' get-event='reload' text='Max Notes' hover-hint='Difficulty: Highest allowed amount of notes. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinNPS' min='0' max='20' increment='0.5' formatter='fmin-nps' apply-on-change='true' get-event='reload' text='Min NPS' hover-hint='Difficulty: Lowest required notes per second. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxNPS' min='0' max='20' increment='0.5' formatter='fmax-nps' apply-on-change='true' get-event='reload' text='Max NPS' hover-hint='Difficulty: Highest allowed notes per second. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinBombs' min='0' max='1000' increment='10' formatter='fmin-bombs' apply-on-change='true' get-event='reload' text='Min Bombs' hover-hint='Difficulty: Lowest required amount of bombs. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxBombs' min='0' max='1000' increment='10' formatter='fmax-bombs' apply-on-change='true' get-event='reload' text='Max Bombs' hover-hint='Difficulty: Highest allowed amount of bombs. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinBPS' min='0' max='5' increment='0.1' formatter='fmin-bps' apply-on-change='true' get-event='reload' text='Min BPS' hover-hint='Difficulty: Lowest required bombs per second. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxBPS' min='0' max='5' increment='0.1' formatter='fmax-bps' apply-on-change='true' get-event='reload' text='Max BPS' hover-hint='Difficulty: Highest allowed bombs per second. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinObstacles' min='0' max='500' increment='5' formatter='fmin-obstacles' apply-on-change='true' get-event='reload' text='Min Obstacles' hover-hint='Difficulty: Lowest required amount of obstacles. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxObstacles' min='0' max='500' increment='5' formatter='fmax-obstacles' apply-on-change='true' get-event='reload' text='Max Obstacles' hover-hint='Difficulty: Highest allowed amount of obstacles. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinOPS' min='0' max='5' increment='0.1' formatter='fmin-ops' apply-on-change='true' get-event='reload' text='Min OPS' hover-hint='Difficulty: Lowest required obstacles per second. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxOPS' min='0' max='5' increment='0.1' formatter='fmax-ops' apply-on-change='true' get-event='reload' text='Max OPS' hover-hint='Difficulty: Highest allowed obstacles per second. Slide to the far end for no limit.'></slider-setting>
+      </scrollable-settings-container>
+    </vertical>
   </tab>
   <tab tags='rps-filter-settings' tab-name='Mode' child-align='TopCenter'>
 	  <horizontal>
@@ -85,18 +81,16 @@
   </tab>
   <tab tags='rps-filter-settings' tab-name='Extra' child-align='TopCenter'>
     <vertical id='extra-settings' child-align='MiddleCenter'>
-      <horizontal id ='stars-settings'>
-        <modifier-container preferred-width='70' child-align='MiddleRight'>
-            <string-setting value='MinStarsScoreSaber' apply-on-change='true' get-event='reload' text='ScoreSaber Stars' align='Right' min-width='70' hover-hint='Difficulty: Lowest required ScoreSaber star rating.'></string-setting>
-            <string-setting value='MinStarsBeatLeader' apply-on-change='true' get-event='reload' text='BeatLeader Stars' align='Right' min-width='70' hover-hint='Difficulty: Lowest required BeatLeader star rating.'></string-setting>
-        </modifier-container>
-        <modifier-container preferred-width='40' child-align='MiddleLeft'>
-            <string-setting value='MaxStarsScoreSaber' apply-on-change='true' get-event='reload' text='-' align='Left' min-width='40' hover-hint='Difficulty: Highest allowed ScoreSaber star rating.'></string-setting>
-            <string-setting value='MaxStarsBeatLeader' apply-on-change='true' get-event='reload' text='-' align='Left' min-width='40' hover-hint='Difficulty: Highest allowed BeatLeader star rating.'></string-setting>
-        </modifier-container>
-      </horizontal>
-      <modifier-container preferred-width='50' pad-left='30' pad-right='30'>
-        <string-setting value='Preset' apply-on-change='true' get-event='reload' text='Server Preset' pref-width='50' hover-hint="Enter a preset code here. If you don't know any, just Leave this blank."></string-setting>
+      <vertical id='stars-settings' pref-width='100' pref-height='34' pad-top='10' child-control-width='true' child-expand-width='true' child-control-height='true' child-expand-height='true'>
+        <scrollable-settings-container show-scrollbar='false'>
+          <slider-setting value='MinStarsScoreSaber' min='0' max='20' increment='0.1' formatter='fmin-starsscoresaber' apply-on-change='true' get-event='reload' text='Min ScoreSaber Stars' hover-hint='Difficulty: Lowest required ScoreSaber star rating. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxStarsScoreSaber' min='0' max='20' increment='0.1' formatter='fmax-starsscoresaber' apply-on-change='true' get-event='reload' text='Max ScoreSaber Stars' hover-hint='Difficulty: Highest allowed ScoreSaber star rating. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MinStarsBeatLeader' min='0' max='20' increment='0.1' formatter='fmin-starsbeatleader' apply-on-change='true' get-event='reload' text='Min BeatLeader Stars' hover-hint='Difficulty: Lowest required BeatLeader star rating. Slide to the far end for no limit.'></slider-setting>
+          <slider-setting value='MaxStarsBeatLeader' min='0' max='20' increment='0.1' formatter='fmax-starsbeatleader' apply-on-change='true' get-event='reload' text='Max BeatLeader Stars' hover-hint='Difficulty: Highest allowed BeatLeader star rating. Slide to the far end for no limit.'></slider-setting>
+        </scrollable-settings-container>
+      </vertical>
+      <modifier-container preferred-width='100'>
+        <string-setting value='Preset' apply-on-change='true' get-event='reload' text='Server Preset' pref-width='100' hover-hint="Enter a preset code here. If you don't know any, just Leave this blank."></string-setting>
       </modifier-container>
     </vertical>
   </tab>

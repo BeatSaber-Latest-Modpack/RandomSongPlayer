@@ -2,6 +2,7 @@
 using BeatSaberMarkupLanguage.GameplaySetup;
 using BeatSaberMarkupLanguage.Parser;
 using BeatSaberMarkupLanguage.Util;
+using SimpleJSON;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -187,74 +188,152 @@ namespace RandomSongPlayer.UI
             NotifyFilterSetsAltered();
         }
 
-        private string GetDoubleHelper(string name, Func<double, double> transform = null)
+        private enum Kind { Int, Dec, Pct, Hex, Dur }
+
+        private sealed class SliderSpec
         {
-            if (Filter.FilterHelper.CurrentFilterSet[name] != null)
-            {
-                double value = Filter.FilterHelper.CurrentFilterSet[name].AsDouble;
-                if (transform != null)
-                    value = transform(value);
-                return value.ToString("0.###");
-            }
-            else
-                return EMPTY_FIELD;
+            public readonly float Min, Max, Step;
+            public readonly Kind Kind;
+            public SliderSpec(float min, float max, float step, Kind kind) { Min = min; Max = max; Step = step; Kind = kind; }
         }
 
-        private void SetDoubleHelper(string name, string value, Func<double, double> transform = null)
+        // Ranges must match the min/max/increment of the sliders in FilterSettings.bsml.
+        private static readonly SliderSpec KEY = new SliderSpec(0f, 393216f, 4096f, Kind.Hex);
+        private static readonly SliderSpec RATING = new SliderSpec(0f, 100f, 1f, Kind.Pct);
+        private static readonly SliderSpec DURATION = new SliderSpec(0f, 600f, 10f, Kind.Dur);
+        private static readonly SliderSpec BPM = new SliderSpec(0f, 400f, 5f, Kind.Int);
+        private static readonly SliderSpec NJS = new SliderSpec(0f, 30f, 0.5f, Kind.Dec);
+        private static readonly SliderSpec NOTES = new SliderSpec(0f, 5000f, 50f, Kind.Int);
+        private static readonly SliderSpec NPS = new SliderSpec(0f, 20f, 0.5f, Kind.Dec);
+        private static readonly SliderSpec BOMBS = new SliderSpec(0f, 1000f, 10f, Kind.Int);
+        private static readonly SliderSpec BPS = new SliderSpec(0f, 5f, 0.1f, Kind.Dec);
+        private static readonly SliderSpec OBSTACLES = new SliderSpec(0f, 500f, 5f, Kind.Int);
+        private static readonly SliderSpec OPS = new SliderSpec(0f, 5f, 0.1f, Kind.Dec);
+        private static readonly SliderSpec STARS = new SliderSpec(0f, 20f, 0.1f, Kind.Dec);
+
+        private static double ReadStored(JSONNode node, SliderSpec spec)
         {
-            //value = value.Replace(EMPTY_FIELDS, "");
-            if (value != "" && Double.TryParse(value, out double val))
+            switch (spec.Kind)
             {
-                if(transform != null)
-                    val = transform(val);
-                Filter.FilterHelper.CurrentFilterSet[name].AsDouble = val;
+                case Kind.Hex:
+                    return int.TryParse(node.Value, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out int key) ? key : 0;
+                case Kind.Pct:
+                    return node.AsDouble * 100;
+                default:
+                    return node.AsDouble;
+            }
+        }
+
+        private static void WriteStored(JSONNode set, string name, SliderSpec spec, float value)
+        {
+            switch (spec.Kind)
+            {
+                case Kind.Hex:
+                    set[name] = ((int)Math.Round(value)).ToString("x", System.Globalization.CultureInfo.InvariantCulture);
+                    break;
+                case Kind.Pct:
+                    set[name].AsDouble = Math.Round(value / 100.0, 4);
+                    break;
+                case Kind.Int:
+                case Kind.Dur:
+                    set[name].AsInt = (int)Math.Round(value);
+                    break;
+                default:
+                    set[name].AsDouble = Math.Round(value, 3);
+                    break;
+            }
+        }
+
+        // A slider resting at its far end (lowest for min, highest for max) means "no filter".
+        private float GetSlider(string name, bool isMin, SliderSpec spec)
+        {
+            JSONNode node = Filter.FilterHelper.CurrentFilterSet[name];
+            if (node == null)
+                return isMin ? spec.Min : spec.Max;
+            return (float)Math.Max(spec.Min, Math.Min(spec.Max, ReadStored(node, spec)));
+        }
+
+        private void SetSlider(string name, string partner, bool isMin, SliderSpec spec, float value)
+        {
+            JSONNode set = Filter.FilterHelper.CurrentFilterSet;
+            float eps = spec.Step / 2;
+            bool unset = isMin ? value <= spec.Min + eps : value >= spec.Max - eps;
+            bool partnerChanged = false;
+
+            if (unset)
+            {
+                set.Remove(name);
             }
             else
-                Filter.FilterHelper.CurrentFilterSet.Remove(name);
+            {
+                WriteStored(set, name, spec, value);
+                // keep min <= max by dragging the other slider along
+                JSONNode other = set[partner];
+                if (other != null)
+                {
+                    double otherValue = ReadStored(other, spec);
+                    if (isMin ? value > otherValue : value < otherValue)
+                    {
+                        WriteStored(set, partner, spec, value);
+                        partnerChanged = true;
+                    }
+                }
+            }
 
             Filter.FilterHelper.SaveCurrent();
-            NotifyFilterSetsAltered();
-        }
-        private string GetIntegerHelper(string name, Func<int, int> transform = null)
-        {
-            if (Filter.FilterHelper.CurrentFilterSet[name] != null)
-            {
-                int value = Filter.FilterHelper.CurrentFilterSet[name].AsInt;
-                if (transform != null)
-                    value = transform(value);
-                return value.ToString();
-            }
+            if (partnerChanged)
+                NotifyFilterSetsAltered();
             else
-                return EMPTY_FIELD;
-        }
-
-        private void SetIntegerHelper(string name, string value, Func<int, int> transform = null)
-        {
-            //value = value.Replace(EMPTY_FIELDS, "");
-            if (value != "" && Int32.TryParse(value, out int val))
             {
-                if (transform != null)
-                    val = transform(val);
-                Filter.FilterHelper.CurrentFilterSet[name].AsInt = val;
+                findMapButton.interactable = true;
+                ChangeWarning("", COLOR_WHITE);
             }
-            else
-                Filter.FilterHelper.CurrentFilterSet.Remove(name);
-
-            Filter.FilterHelper.SaveCurrent();
-            NotifyFilterSetsAltered();
         }
 
-        private string DeleteNonHex(string value)
+        private static string FormatValue(SliderSpec spec, float v)
         {
-            string check = value.ToLower();
-            string allowed = "0123456789abcdef";
-            string res = "";
-            foreach (var c in check)
-                if (allowed.Contains(c))
-                    res += c;
-            res.TrimStart('0');
-            return res;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            switch (spec.Kind)
+            {
+                case Kind.Hex: return ((int)Math.Round(v)).ToString("X", inv);
+                case Kind.Pct: return v.ToString("0", inv) + "%";
+                case Kind.Dur: return ((int)v / 60).ToString(inv) + ":" + ((int)v % 60).ToString("00", inv);
+                case Kind.Dec: return v.ToString("0.0", inv);
+                default: return v.ToString("0", inv);
+            }
         }
+
+        private static string FormatMin(SliderSpec spec, float v) { return v <= spec.Min + spec.Step / 2 ? "Any" : FormatValue(spec, v); }
+        private static string FormatMax(SliderSpec spec, float v) { return v >= spec.Max - spec.Step / 2 ? "Any" : FormatValue(spec, v); }
+
+        #region SliderFormatters
+        [UIAction("fmin-key")] private string FmtMinKey(float v) => FormatMin(KEY, v);
+        [UIAction("fmax-key")] private string FmtMaxKey(float v) => FormatMax(KEY, v);
+        [UIAction("fmin-rating")] private string FmtMinRating(float v) => FormatMin(RATING, v);
+        [UIAction("fmax-rating")] private string FmtMaxRating(float v) => FormatMax(RATING, v);
+        [UIAction("fmin-duration")] private string FmtMinDuration(float v) => FormatMin(DURATION, v);
+        [UIAction("fmax-duration")] private string FmtMaxDuration(float v) => FormatMax(DURATION, v);
+        [UIAction("fmin-bpm")] private string FmtMinBPM(float v) => FormatMin(BPM, v);
+        [UIAction("fmax-bpm")] private string FmtMaxBPM(float v) => FormatMax(BPM, v);
+        [UIAction("fmin-njs")] private string FmtMinNJS(float v) => FormatMin(NJS, v);
+        [UIAction("fmax-njs")] private string FmtMaxNJS(float v) => FormatMax(NJS, v);
+        [UIAction("fmin-notes")] private string FmtMinNotes(float v) => FormatMin(NOTES, v);
+        [UIAction("fmax-notes")] private string FmtMaxNotes(float v) => FormatMax(NOTES, v);
+        [UIAction("fmin-nps")] private string FmtMinNPS(float v) => FormatMin(NPS, v);
+        [UIAction("fmax-nps")] private string FmtMaxNPS(float v) => FormatMax(NPS, v);
+        [UIAction("fmin-bombs")] private string FmtMinBombs(float v) => FormatMin(BOMBS, v);
+        [UIAction("fmax-bombs")] private string FmtMaxBombs(float v) => FormatMax(BOMBS, v);
+        [UIAction("fmin-bps")] private string FmtMinBPS(float v) => FormatMin(BPS, v);
+        [UIAction("fmax-bps")] private string FmtMaxBPS(float v) => FormatMax(BPS, v);
+        [UIAction("fmin-obstacles")] private string FmtMinObstacles(float v) => FormatMin(OBSTACLES, v);
+        [UIAction("fmax-obstacles")] private string FmtMaxObstacles(float v) => FormatMax(OBSTACLES, v);
+        [UIAction("fmin-ops")] private string FmtMinOPS(float v) => FormatMin(OPS, v);
+        [UIAction("fmax-ops")] private string FmtMaxOPS(float v) => FormatMax(OPS, v);
+        [UIAction("fmin-starsscoresaber")] private string FmtMinStarsScoreSaber(float v) => FormatMin(STARS, v);
+        [UIAction("fmax-starsscoresaber")] private string FmtMaxStarsScoreSaber(float v) => FormatMax(STARS, v);
+        [UIAction("fmin-starsbeatleader")] private string FmtMinStarsBeatLeader(float v) => FormatMin(STARS, v);
+        [UIAction("fmax-starsbeatleader")] private string FmtMaxStarsBeatLeader(float v) => FormatMax(STARS, v);
+        #endregion
         #endregion
 
         #region uhhyes
@@ -375,73 +454,73 @@ namespace RandomSongPlayer.UI
 
         #region TabBasic
         [UIValue("MinKey")]
-        public string MinKey
+        public float MinKey
         {
-            get { return GetStringHelper("mapMinKey"); }
-            set { SetStringHelper("mapMinKey", DeleteNonHex(value)); }
+            get { return GetSlider("mapMinKey", true, KEY); }
+            set { SetSlider("mapMinKey", "mapMaxKey", true, KEY, value); }
         }
 
         [UIValue("MaxKey")]
-        public string MaxKey
+        public float MaxKey
         {
-            get { return GetStringHelper("mapMaxKey"); }
-            set { SetStringHelper("mapMaxKey", DeleteNonHex(value)); }
+            get { return GetSlider("mapMaxKey", false, KEY); }
+            set { SetSlider("mapMaxKey", "mapMinKey", false, KEY, value); }
         }
 
         [UIValue("MinRating")]
-        public string MinRating
+        public float MinRating
         {
-            get { return GetDoubleHelper("mapMinRating", x => x * 100); }
-            set { SetDoubleHelper("mapMinRating", value, x => x / 100); }
+            get { return GetSlider("mapMinRating", true, RATING); }
+            set { SetSlider("mapMinRating", "mapMaxRating", true, RATING, value); }
         }
 
         [UIValue("MaxRating")]
-        public string MaxRating
+        public float MaxRating
         {
-            get { return GetDoubleHelper("mapMaxRating", x => x * 100); }
-            set { SetDoubleHelper("mapMaxRating", value, x => x / 100); }
-        }
-
-        [UIValue("MinBPM")]
-        public string MinBPM
-        {
-            get { return GetDoubleHelper("mapMinBPM"); }
-            set { SetDoubleHelper("mapMinBPM", value); }
-        }
-
-        [UIValue("MaxBPM")]
-        public string MaxBPM
-        {
-            get { return GetDoubleHelper("mapMaxBPM"); }
-            set { SetDoubleHelper("mapMaxBPM", value); }
+            get { return GetSlider("mapMaxRating", false, RATING); }
+            set { SetSlider("mapMaxRating", "mapMinRating", false, RATING, value); }
         }
 
         [UIValue("MinDuration")]
-        public string MinDuration
+        public float MinDuration
         {
-            get { return GetIntegerHelper("mapMinDuration"); }
-            set { SetIntegerHelper("mapMinDuration", value); }
+            get { return GetSlider("mapMinDuration", true, DURATION); }
+            set { SetSlider("mapMinDuration", "mapMaxDuration", true, DURATION, value); }
         }
 
         [UIValue("MaxDuration")]
-        public string MaxDuration
+        public float MaxDuration
         {
-            get { return GetIntegerHelper("mapMaxDuration"); }
-            set { SetIntegerHelper("mapMaxDuration", value); }
+            get { return GetSlider("mapMaxDuration", false, DURATION); }
+            set { SetSlider("mapMaxDuration", "mapMinDuration", false, DURATION, value); }
+        }
+
+        [UIValue("MinBPM")]
+        public float MinBPM
+        {
+            get { return GetSlider("mapMinBPM", true, BPM); }
+            set { SetSlider("mapMinBPM", "mapMaxBPM", true, BPM, value); }
+        }
+
+        [UIValue("MaxBPM")]
+        public float MaxBPM
+        {
+            get { return GetSlider("mapMaxBPM", false, BPM); }
+            set { SetSlider("mapMaxBPM", "mapMinBPM", false, BPM, value); }
         }
 
         [UIValue("MinNJS")]
-        public string MinNJS
+        public float MinNJS
         {
-            get { return GetDoubleHelper("diffMinNJS"); }
-            set { SetDoubleHelper("diffMinNJS", value); }
+            get { return GetSlider("diffMinNJS", true, NJS); }
+            set { SetSlider("diffMinNJS", "diffMaxNJS", true, NJS, value); }
         }
 
         [UIValue("MaxNJS")]
-        public string MaxNJS
+        public float MaxNJS
         {
-            get { return GetDoubleHelper("diffMaxNJS"); }
-            set { SetDoubleHelper("diffMaxNJS", value); }
+            get { return GetSlider("diffMaxNJS", false, NJS); }
+            set { SetSlider("diffMaxNJS", "diffMinNJS", false, NJS, value); }
         }
         #endregion
 
@@ -561,117 +640,117 @@ namespace RandomSongPlayer.UI
 
         #region TabObjects
         [UIValue("MinNotes")]
-        public string MinNotes
+        public float MinNotes
         {
-            get { return GetIntegerHelper("diffMinNotes"); }
-            set { SetIntegerHelper("diffMinNotes", value); }
+            get { return GetSlider("diffMinNotes", true, NOTES); }
+            set { SetSlider("diffMinNotes", "diffMaxNotes", true, NOTES, value); }
         }
 
         [UIValue("MaxNotes")]
-        public string MaxNotes
+        public float MaxNotes
         {
-            get { return GetIntegerHelper("diffMaxNotes"); }
-            set { SetIntegerHelper("diffMaxNotes", value); }
+            get { return GetSlider("diffMaxNotes", false, NOTES); }
+            set { SetSlider("diffMaxNotes", "diffMinNotes", false, NOTES, value); }
         }
 
         [UIValue("MinNPS")]
-        public string MinNPS
+        public float MinNPS
         {
-            get { return GetDoubleHelper("diffMinNPS"); }
-            set { SetDoubleHelper("diffMinNPS", value); }
+            get { return GetSlider("diffMinNPS", true, NPS); }
+            set { SetSlider("diffMinNPS", "diffMaxNPS", true, NPS, value); }
         }
 
         [UIValue("MaxNPS")]
-        public string MaxNPS
+        public float MaxNPS
         {
-            get { return GetDoubleHelper("diffMaxNPS"); }
-            set { SetDoubleHelper("diffMaxNPS", value); }
+            get { return GetSlider("diffMaxNPS", false, NPS); }
+            set { SetSlider("diffMaxNPS", "diffMinNPS", false, NPS, value); }
         }
 
         [UIValue("MinBombs")]
-        public string MinBombs
+        public float MinBombs
         {
-            get { return GetIntegerHelper("diffMinBombs"); }
-            set { SetIntegerHelper("diffMinBombs", value); }
+            get { return GetSlider("diffMinBombs", true, BOMBS); }
+            set { SetSlider("diffMinBombs", "diffMaxBombs", true, BOMBS, value); }
         }
 
         [UIValue("MaxBombs")]
-        public string MaxBombs
+        public float MaxBombs
         {
-            get { return GetIntegerHelper("diffMaxBombs"); }
-            set { SetIntegerHelper("diffMaxBombs", value); }
+            get { return GetSlider("diffMaxBombs", false, BOMBS); }
+            set { SetSlider("diffMaxBombs", "diffMinBombs", false, BOMBS, value); }
         }
 
         [UIValue("MinBPS")]
-        public string MinBPS
+        public float MinBPS
         {
-            get { return GetDoubleHelper("diffMinBPS"); }
-            set { SetDoubleHelper("diffMinBPS", value); }
+            get { return GetSlider("diffMinBPS", true, BPS); }
+            set { SetSlider("diffMinBPS", "diffMaxBPS", true, BPS, value); }
         }
 
         [UIValue("MaxBPS")]
-        public string MaxBPS
+        public float MaxBPS
         {
-            get { return GetDoubleHelper("diffMaxBPS"); }
-            set { SetDoubleHelper("diffMaxBPS", value); }
+            get { return GetSlider("diffMaxBPS", false, BPS); }
+            set { SetSlider("diffMaxBPS", "diffMinBPS", false, BPS, value); }
         }
 
         [UIValue("MinObstacles")]
-        public string MinObstacles
+        public float MinObstacles
         {
-            get { return GetIntegerHelper("diffMinObstacles"); }
-            set { SetIntegerHelper("diffMinObstacles", value); }
+            get { return GetSlider("diffMinObstacles", true, OBSTACLES); }
+            set { SetSlider("diffMinObstacles", "diffMaxObstacles", true, OBSTACLES, value); }
         }
 
         [UIValue("MaxObstacles")]
-        public string MaxObstacles
+        public float MaxObstacles
         {
-            get { return GetIntegerHelper("diffMaxObstacles"); }
-            set { SetIntegerHelper("diffMaxObstacles", value); }
+            get { return GetSlider("diffMaxObstacles", false, OBSTACLES); }
+            set { SetSlider("diffMaxObstacles", "diffMinObstacles", false, OBSTACLES, value); }
         }
 
         [UIValue("MinOPS")]
-        public string MinOPS
+        public float MinOPS
         {
-            get { return GetDoubleHelper("diffMinOPS"); }
-            set { SetDoubleHelper("diffMinOPS", value); }
+            get { return GetSlider("diffMinOPS", true, OPS); }
+            set { SetSlider("diffMinOPS", "diffMaxOPS", true, OPS, value); }
         }
 
         [UIValue("MaxOPS")]
-        public string MaxOPS
+        public float MaxOPS
         {
-            get { return GetDoubleHelper("diffMaxOPS"); }
-            set { SetDoubleHelper("diffMaxOPS", value); }
+            get { return GetSlider("diffMaxOPS", false, OPS); }
+            set { SetSlider("diffMaxOPS", "diffMinOPS", false, OPS, value); }
         }
         #endregion
 
         #region TabExtra
         [UIValue("MinStarsScoreSaber")]
-        public string MinStarsScoreSaber
+        public float MinStarsScoreSaber
         {
-            get { return GetDoubleHelper("diffMinStarsScoreSaber"); }
-            set { SetDoubleHelper("diffMinStarsScoreSaber", value); }
+            get { return GetSlider("diffMinStarsScoreSaber", true, STARS); }
+            set { SetSlider("diffMinStarsScoreSaber", "diffMaxStarsScoreSaber", true, STARS, value); }
         }
 
         [UIValue("MaxStarsScoreSaber")]
-        public string MaxStarsScoreSaber
+        public float MaxStarsScoreSaber
         {
-            get { return GetDoubleHelper("diffMaxStarsScoreSaber"); }
-            set { SetDoubleHelper("diffMaxStarsScoreSaber", value); }
+            get { return GetSlider("diffMaxStarsScoreSaber", false, STARS); }
+            set { SetSlider("diffMaxStarsScoreSaber", "diffMinStarsScoreSaber", false, STARS, value); }
         }
 
         [UIValue("MinStarsBeatLeader")]
-        public string MinStarsBeatLeader
+        public float MinStarsBeatLeader
         {
-            get { return GetDoubleHelper("diffMinStarsBeatLeader"); }
-            set { SetDoubleHelper("diffMinStarsBeatLeader", value); }
+            get { return GetSlider("diffMinStarsBeatLeader", true, STARS); }
+            set { SetSlider("diffMinStarsBeatLeader", "diffMaxStarsBeatLeader", true, STARS, value); }
         }
 
         [UIValue("MaxStarsBeatLeader")]
-        public string MaxStarsBeatLeader
+        public float MaxStarsBeatLeader
         {
-            get { return GetDoubleHelper("diffMaxStarsBeatLeader"); }
-            set { SetDoubleHelper("diffMaxStarsBeatLeader", value); }
+            get { return GetSlider("diffMaxStarsBeatLeader", false, STARS); }
+            set { SetSlider("diffMaxStarsBeatLeader", "diffMinStarsBeatLeader", false, STARS, value); }
         }
 
         [UIValue("Preset")]
