@@ -3,7 +3,7 @@
   "id": "RandomSongPlayer",
   "name": "RandomSongPlayer",
   "author": "Trolav & Qwasyx (original by DarkGrisen)",
-  "version": "2.0.3",
+  "version": "2.0.3+modpack.1",
   "description": "Downloads a random song from BeatSaver",
   "gameVersion": "1.47.0",
   "dependsOn": {
