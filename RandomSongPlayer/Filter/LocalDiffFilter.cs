@@ -154,10 +154,10 @@ namespace RandomSongPlayer.Filter
             if (maxOPSEnabled && (difficulty.song.songDurationSeconds == 0 || difficulty.obstacles > maxOPS * difficulty.song.songDurationSeconds)) return false;
             if (minNJSEnabled && difficulty.njs < minNJS) return false;
             if (maxNJSEnabled && difficulty.njs > maxNJS) return false;
-            if (minStarsScoreSaberEnabled && (!difficulty.song.rankedStates.HasFlag(RankedStates.ScoresaberRanked) || difficulty.stars < minStarsScoreSaber)) return false;
-            if (maxStarsScoreSaberEnabled && (!difficulty.song.rankedStates.HasFlag(RankedStates.ScoresaberRanked) || difficulty.stars > maxStarsScoreSaber)) return false;
-            if (minStarsBeatLeaderEnabled && (!difficulty.song.rankedStates.HasFlag(RankedStates.BeatleaderRanked) || difficulty.starsBeatleader < minStarsBeatLeader)) return false;
-            if (maxStarsBeatLeaderEnabled && (!difficulty.song.rankedStates.HasFlag(RankedStates.BeatleaderRanked) || difficulty.starsBeatleader > maxStarsBeatLeader)) return false;
+            if (minStarsScoreSaberEnabled && (difficulty.stars <= 0 || !difficulty.song.rankedStates.HasFlag(RankedStates.ScoresaberRanked) || difficulty.stars < minStarsScoreSaber)) return false;
+            if (maxStarsScoreSaberEnabled && (difficulty.stars <= 0 || !difficulty.song.rankedStates.HasFlag(RankedStates.ScoresaberRanked) || difficulty.stars > maxStarsScoreSaber)) return false;
+            if (minStarsBeatLeaderEnabled && (difficulty.starsBeatleader <= 0 || !difficulty.song.rankedStates.HasFlag(RankedStates.BeatleaderRanked) || difficulty.starsBeatleader < minStarsBeatLeader)) return false;
+            if (maxStarsBeatLeaderEnabled && (difficulty.starsBeatleader <= 0 || !difficulty.song.rankedStates.HasFlag(RankedStates.BeatleaderRanked) || difficulty.starsBeatleader > maxStarsBeatLeader)) return false;
             return true;
         }
     }
