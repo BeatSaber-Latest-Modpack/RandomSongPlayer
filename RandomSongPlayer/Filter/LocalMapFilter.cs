@@ -77,9 +77,12 @@ namespace RandomSongPlayer.Filter
 
         internal bool CheckFilter(Song song)
         {
-            int key = int.Parse(song.key, styleHex);
-            if (minKeyEnabled && key < minKey) return false;
-            if (maxKeyEnabled && key > maxKey) return false;
+            if (minKeyEnabled || maxKeyEnabled)
+            {
+                if (!int.TryParse(song.key, styleHex, provider, out int key)) return false;
+                if (minKeyEnabled && key < minKey) return false;
+                if (maxKeyEnabled && key > maxKey) return false;
+            }
             if (minRatingEnabled && (song.rating == 0 ? 0.5 : song.rating) < minRating) return false;
             if (maxRatingEnabled && (song.rating == 0 ? 0.5 : song.rating) > maxRating) return false;
             if (minBPMEnabled && song.bpm < minBPM) return false;
