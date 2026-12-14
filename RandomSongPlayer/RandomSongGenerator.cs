@@ -66,7 +66,7 @@ namespace RandomSongPlayer
                 if (InitialCache is null)
                 {
                     // If the server is not needed or doesn't respond, use local filtering
-                    InitialCache = FillCacheFromLocal(FilterHelper.CurrentFilterSet);
+                    InitialCache = await FillCacheFromLocal(FilterHelper.CurrentFilterSet);
                 }
 
                 AllMapsInCache = (InitialCache.count == InitialCache.maps.Count);
@@ -78,13 +78,16 @@ namespace RandomSongPlayer
             }
         }
 
-        private static FilterResponse FillCacheFromLocal(JSONNode currentFilterSet)
+        private static async Task<FilterResponse> FillCacheFromLocal(JSONNode currentFilterSet)
         {
             FilterResponse response = new FilterResponse
             {
                 count = 0,
                 maps = new List<FilteredMap>()
             };
+
+            if (!await Plugin.LoadSongDetails())
+                return response;
 
             var sw = Stopwatch.StartNew();
             IEnumerable<Song> songsToSearch = Plugin.SongDetails.songs;

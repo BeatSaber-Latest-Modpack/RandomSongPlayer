@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
+using System.Threading.Tasks;
 using UnityEngine;
 using IPA;
 using IPA.Config.Stores;
@@ -40,9 +41,26 @@ namespace RandomSongPlayer
             BeatSaverConfig = new BeatSaverOptions(applicationName: "RandomSongPlayer", version: new Version(2, 0, 3));
             BeatsaverClient = new BeatSaver(BeatSaverConfig);
 
-            Stopwatch sw = Stopwatch.StartNew();
-            SongDetails = SongDetails.Init().GetAwaiter().GetResult();
-            logger.Debug($"Song Details loaded in {sw.ElapsedMilliseconds}ms");
+            LoadSongDetails().GetAwaiter().GetResult();
+        }
+
+        internal static async Task<bool> LoadSongDetails()
+        {
+            if (SongDetails != null)
+                return true;
+
+            try
+            {
+                Stopwatch sw = Stopwatch.StartNew();
+                SongDetails = await SongDetails.Init().ConfigureAwait(false);
+                Log.Debug($"Song Details loaded in {sw.ElapsedMilliseconds}ms");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Could not load the song details: {ex.Message}");
+                return false;
+            }
         }
 
         [Init]
