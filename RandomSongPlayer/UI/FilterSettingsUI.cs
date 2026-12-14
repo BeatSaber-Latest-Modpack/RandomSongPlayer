@@ -27,7 +27,7 @@ namespace RandomSongPlayer.UI
 
         public static void Init()
         {
-            GameplaySetup.Instance.AddTab("RSP", "RandomSongPlayer.UI.FilterSettings.bsml", instance);
+            GameplaySetup.Instance.AddTab("RandomSongPlayer", "RandomSongPlayer.UI.FilterSettings.bsml", instance);
         }
 
         #region HelperFunctions
