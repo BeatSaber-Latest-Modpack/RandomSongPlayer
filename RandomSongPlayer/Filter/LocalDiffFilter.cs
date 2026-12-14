@@ -8,13 +8,13 @@ namespace RandomSongPlayer.Filter
     internal class LocalDiffFilter
     {
         private readonly bool searchInCharacteristicEnabled;
-        private readonly IEnumerable<MapCharacteristic> searchInCharacteristic;
+        private readonly HashSet<MapCharacteristic> searchInCharacteristic;
 
         private readonly bool searchInDifficultyEnabled;
-        private readonly IEnumerable<MapDifficulty> searchInDifficulty;
+        private readonly HashSet<MapDifficulty> searchInDifficulty;
 
         private readonly bool hasModsEnabled;
-        private readonly IEnumerable<MapMods> hasMods;
+        private readonly List<MapMods> hasMods;
 
         private readonly bool minNotesEnabled;
         private readonly uint minNotes;
@@ -64,11 +64,11 @@ namespace RandomSongPlayer.Filter
         public LocalDiffFilter(JSONNode filterSet)
         {
             searchInCharacteristicEnabled = filterSet["diffIsCharacteristic"] != null;
-            if (searchInCharacteristicEnabled) searchInCharacteristic = filterSet["diffIsCharacteristic"].AsArray.Children.Select(x => ParseCharacteristic(x.Value));
+            if (searchInCharacteristicEnabled) searchInCharacteristic = filterSet["diffIsCharacteristic"].AsArray.Children.Select(x => ParseCharacteristic(x.Value)).ToHashSet();
             searchInDifficultyEnabled = filterSet["diffIsDifficulty"] != null;
-            if (searchInDifficultyEnabled) searchInDifficulty = filterSet["diffIsDifficulty"].AsArray.Children.Select(x => ParseDifficulty(x.Value));
+            if (searchInDifficultyEnabled) searchInDifficulty = filterSet["diffIsDifficulty"].AsArray.Children.Select(x => ParseDifficulty(x.Value)).ToHashSet();
             hasModsEnabled = filterSet["diffHasMods"] != null;
-            if (hasModsEnabled) hasMods = filterSet["diffHasMods"].AsArray.Children.Select(x => ParseMod(x.Value));
+            if (hasModsEnabled) hasMods = filterSet["diffHasMods"].AsArray.Children.Select(x => ParseMod(x.Value)).ToList();
             minNotesEnabled = filterSet["diffMinNotes"] != null && uint.TryParse(filterSet["diffMinNotes"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out minNotes);
             maxNotesEnabled = filterSet["diffMaxNotes"] != null && uint.TryParse(filterSet["diffMaxNotes"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out maxNotes);
             minNPSEnabled = filterSet["diffMinNPS"] != null && float.TryParse(filterSet["diffMinNPS"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out minNPS);
